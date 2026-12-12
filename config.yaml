@@ -1,0 +1,33 @@
+# Declarative configuration for MCP Orchestrator Server
+# Environment variables override values in this file.
+
+server:
+  host: "127.0.0.1"
+  port: 8000
+  allowed_origins:
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+  rate_limit_per_minute: 60
+
+tasks:
+  # "agy" for Antigravity Python SDK, "mock" for offline smoke testing
+  backend: "agy"
+  # Principle of least privilege: default to read_only (ideal for PR reviews & code analysis)
+  default_mode: "read_only"
+  # Set to true only when you explicitly want isolated sessions to edit files / run commands
+  allow_write_mode: false
+  max_concurrent_tasks: 4
+  task_timeout_seconds: 600
+  max_prompt_length: 16000
+  max_result_preview_chars: 4000
+  system_instructions_read_only: >
+    You are an expert code reviewer and software architect running in a clean,
+    isolated session. Inspect the target workspace carefully and return a concise,
+    structured summary of your findings so an orchestrator can report back to the user.
+  system_instructions_write: >
+    You are an expert software engineer running in a clean, isolated session.
+    Complete the requested task carefully and return a concise summary of changes
+    and verification results.
+
+workspaces_root: "/workspaces"
+data_dir: "/data"

@@ -1,0 +1,142 @@
+name: mcp-orchestrator
+
+services:
+  # ==========================================================================
+  # 1. MCP Orchestrator Server (always enabled)
+  #    Exposes Streamable HTTP MCP endpoint (/mcp) to Open WebUI / LAN clients
+  #    and dispatches clean, isolated Antigravity (Agy) sessions.
+  # ==========================================================================
+  mcp-orchestrator:
+    build:
+      context: .
+      args:
+        INSTALL_AGY_SDK: "${INSTALL_AGY_SDK:-true}"
+    restart: unless-stopped
+    environment:
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8000"
+      MCP_CONFIG_PATH: "/app/config.yaml"
+      MCP_WORKSPACES_ROOT: "/workspaces"
+      MCP_DATA_DIR: "/data"
+      MCP_AUTH_TOKEN: "${MCP_AUTH_TOKEN:?Set MCP_AUTH_TOKEN in .env (min 16 chars)}"
+      MCP_BACKEND: "${MCP_BACKEND:-agy}"
+      MCP_ALLOW_WRITE_MODE: "${MCP_ALLOW_WRITE_MODE:-false}"
+      MCP_ALLOWED_ORIGINS: "${MCP_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}"
+      # Pass cloud AI credentials via .env (never commit secrets)
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GOOGLE_API_KEY: "${GOOGLE_API_KEY:-}"
+    ports:
+      # Safe localhost bind by default; set MCP_BIND_ADDR=0.0.0.0 in .env for LAN deployment
+      - "${MCP_BIND_ADDR:-127.0.0.1}:${MCP_PORT:-8000}:8000"
+    volumes:
+      # Read-only by default for least privilege; change :ro to :rw only if MCP_ALLOW_WRITE_MODE=true
+      - "${WORKSPACES_DIR:-./workspaces}:/workspaces:ro"
+      - ./config.yaml:/app/config.yaml:ro
+      - mcp_data:/data
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - ai_net
+
+  # ==========================================================================
+  # 2a. Local LLM Engine: Ollama (Personal PC / WSL profile)
+  #     Usage: docker compose --profile ollama up -d
+  # ==========================================================================
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    restart: unless-stopped
+    environment:
+      # Automatically release VRAM after 5 minutes of inactivity
+      OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE:-5m}"
+      OLLAMA_NUM_PARALLEL: "${OLLAMA_NUM_PARALLEL:-2}"
+    ports:
+      - "${OLLAMA_BIND_ADDR:-127.0.0.1}:11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - ai_net
+
+  # ==========================================================================
+  # 2b. Enterprise LLM Engine: vLLM (Team / Production LAN Server profile)
+  #     Usage: docker compose --profile vllm up -d
+  # ==========================================================================
+  vllm:
+    image: vllm/vllm-openai:latest
+    profiles: ["vllm"]
+    restart: unless-stopped
+    ipc: host
+    environment:
+      HUGGING_FACE_HUB_TOKEN: "${HF_TOKEN:-}"
+    command:
+      - "--model"
+      - "${VLLM_MODEL:-mistralai/Mistral-Small-24B-Instruct-2501}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+      - "--enable-auto-tool-choice"
+      - "--tool-call-parser"
+      - "${VLLM_TOOL_PARSER:-mistral}"
+      - "--gpu-memory-utilization"
+      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.85}"
+    ports:
+      - "${VLLM_BIND_ADDR:-127.0.0.1}:8001:8000"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - ai_net
+
+  # ==========================================================================
+  # 3. Chat UI + MCP Client: Open WebUI (shared across ollama & vllm profiles)
+  # ==========================================================================
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    profiles: ["ollama", "vllm"]
+    restart: unless-stopped
+    environment:
+      # Persistent secret key so sessions & MCP credentials survive container updates
+      WEBUI_SECRET_KEY: "${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}"
+      # Unified OpenAI-compatible endpoint:
+      #   ollama profile: http://ollama:11434/v1
+      #   vllm profile:   http://vllm:8000/v1
+      OPENAI_API_BASE_URL: "${LLM_API_BASE_URL:-http://ollama:11434/v1}"
+      OPENAI_API_KEY: "${LLM_API_KEY:-not-needed}"
+      # Privacy hardening: disable external telemetry
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+      ENABLE_SIGNUP: "${WEBUI_ENABLE_SIGNUP:-false}"
+    ports:
+      - "${WEBUI_BIND_ADDR:-127.0.0.1}:${WEBUI_PORT:-3000}:8080"
+    volumes:
+      - open_webui_data:/app/backend/data
+    networks:
+      - ai_net
+
+volumes:
+  mcp_data:
+  ollama_models:
+  hf_cache:
+  open_webui_data:
+
+networks:
+  ai_net:
+    driver: bridge

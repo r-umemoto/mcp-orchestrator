@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-orchestrator"
+version = "0.1.0"
+description = "Local MCP orchestrator server that dispatches isolated Antigravity (Agy) sessions"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.0.0,<3.0.0",
+    "pyyaml>=6.0.2",
+    "uvicorn>=0.34.0",
+    "starlette>=0.45.0",
+    "pydantic>=2.10.0",
+]
+
+[project.optional-dependencies]
+agy = [
+    "google-antigravity",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "httpx>=0.28.0",
+]
+
+[project.scripts]
+mcp-orchestrator = "mcp_orchestrator.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

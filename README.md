@@ -1,0 +1,75 @@
+# MCP Orchestrator
+
+ローカルLLM（Open WebUI + Ollama / vLLM）をオーケストレータとして動かし、PRレビューやコード調査・実装などの重たいタスクを **Antigravity (Agy) のクリーンな独立セッション** に非同期・並列で委譲するためのポータブル構成です。
+
+## アーキテクチャ
+
+```text
+[あなた]
+   │ チャット（「PR #42 をレビューしておいて」）
+   ▼
+[Open WebUI] (チャットUI 兼 MCPクライアント)
+   ├──▶ [Ollama / vLLM] (ローカルLLM: 会話とタスク振り分け)
+   └──▶ [MCP Orchestrator] (Streamable HTTP / Bearer認証)
+            └──▶ [Antigravity Python SDK] (独立セッションを非同期・並列実行)
+```
+
+## 提供する MCP ツール
+
+| ツール名 | 役割 |
+| :--- | :--- |
+| `list_workspaces` | マウントされているプロジェクト一覧を取得 |
+| `start_task` | Agy の独立セッションを非同期で起動し、`task_id` を即座に返す |
+| `list_tasks` | 実行中・完了済みタスクの一覧を取得（ローカルLLMがIDを忘れても復旧可能） |
+| `get_task_result` | 指定タスクの結果要約・エラーを取得 |
+| `cancel_task` | 実行中タスクをキャンセル |
+
+## クイックスタート（個人PC / WSL: Ollama プロファイル）
+
+1. `.env` を作成し、ランダムなシークレットを設定します:
+   ```bash
+   cp .env.example .env
+   # MCP_AUTH_TOKEN と WEBUI_SECRET_KEY を `openssl rand -hex 32` で生成して設定
+   # GEMINI_API_KEY 等も必要に応じて設定
+   ```
+
+2. Ollama + Open WebUI + MCPサーバーをまとめて起動します:
+   ```bash
+   docker compose --profile ollama up -d --build
+   ```
+
+3. 推奨モデルを Ollama に取得します（RTX 4070 Ti SUPER 16GB VRAM 向けの例）:
+   ```bash
+   docker compose exec ollama ollama pull mistral-small:latest
+   # 軽量・高速モデルを試す場合:
+   # docker compose exec ollama ollama pull gemma3:12b
+   ```
+
+4. ブラウザで `http://localhost:3000`（Open WebUI）を開き、管理画面から MCP サーバーを登録します:
+   - **Admin Panel > Settings > External Tools > `+`**
+   - **Type**: `MCP (Streamable HTTP)`
+   - **URL**: `http://mcp-orchestrator:8000/mcp`
+   - **Auth**: `Bearer` → `.env` の `MCP_AUTH_TOKEN` を入力
+
+## 仕事・LAN専用サーバーへの展開（vLLM プロファイル）
+
+1. `.env` を編集:
+   - `LLM_API_BASE_URL=http://vllm:8000/v1`
+   - `VLLM_MODEL=mistralai/Mistral-Small-24B-Instruct-2501`（利用したいモデル）
+   - `VLLM_TOOL_PARSER=mistral`（モデルに合わせたパーサー）
+   - LAN公開する場合は `WEBUI_BIND_ADDR=0.0.0.0`（および必要に応じて `MCP_BIND_ADDR=0.0.0.0`）
+   - 初回ユーザー作成後、`WEBUI_ENABLE_SIGNUP=false` に戻す
+2. vLLM プロファイルで起動:
+   ```bash
+   docker compose --profile vllm up -d --build
+   ```
+3. **TLS について**: 複数人が利用する社内LANで公開する場合は、Open WebUI / MCPサーバーの前段に Caddy・Nginx・Tailscale 等を置いて TLS 1.2+ で終端してください。
+
+## ローカルテスト（Docker不要・オフライン）
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -v
+```
