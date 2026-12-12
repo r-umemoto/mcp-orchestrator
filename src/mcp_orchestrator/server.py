@@ -58,7 +58,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
         title: str,
         prompt: str,
         workspace: str = "",
-        mode: str = "read_only",
+        mode: str = "",
         timeout_seconds: int = 0,
     ) -> dict[str, Any]:
         """Start an isolated cloud AI (Agy) session asynchronously in the background.
@@ -67,7 +67,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
             title: Short human-readable task title (e.g. 'Review PR #42').
             prompt: Clear instructions, file paths, PR numbers, and acceptance criteria.
             workspace: Relative directory name under workspaces_root (empty for root).
-            mode: 'read_only' (default, safe for reviews/analysis) or 'write' (if enabled).
+            mode: 'read_only' or 'write' (empty uses server default).
             timeout_seconds: Optional per-task timeout in seconds (0 uses server default, max 7200).
         """
         try:
@@ -75,7 +75,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
                 title=title,
                 prompt=prompt,
                 workspace=workspace or None,
-                mode=mode,
+                mode=mode or None,
                 timeout_seconds=timeout_seconds if timeout_seconds > 0 else None,
             )
         except ValueError as exc:

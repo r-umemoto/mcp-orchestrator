@@ -21,6 +21,7 @@ services:
       MCP_AUTH_TOKEN: "${MCP_AUTH_TOKEN:?Set MCP_AUTH_TOKEN in .env (min 16 chars)}"
       MCP_BACKEND: "${MCP_BACKEND:-agy}"
       MCP_ALLOW_WRITE_MODE: "${MCP_ALLOW_WRITE_MODE:-false}"
+      MCP_DEFAULT_MODE: "${MCP_DEFAULT_MODE:-read_only}"
       MCP_TASK_TIMEOUT_SECONDS: "${MCP_TASK_TIMEOUT_SECONDS:-1800}"
       MCP_ALLOWED_ORIGINS: "${MCP_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}"
       # Push notification on task completion (default: self-hosted ntfy; set Slack/Discord webhook for json)

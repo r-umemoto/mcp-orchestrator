@@ -122,7 +122,7 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
 
     tasks_cfg = TaskConfig(
         backend=os.getenv("MCP_BACKEND", str(raw_tasks.get("backend", "agy"))),
-        default_mode=str(raw_tasks.get("default_mode", "read_only")),
+        default_mode=os.getenv("MCP_DEFAULT_MODE", str(raw_tasks.get("default_mode", "read_only"))),
         allow_write_mode=allow_write,
         max_concurrent_tasks=int(raw_tasks.get("max_concurrent_tasks", 4)),
         task_timeout_seconds=int(
