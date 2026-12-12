@@ -1,7 +1,7 @@
 FROM gemma4:12b
 
 # Increase context window comfortably for multi-turn orchestration + MCP tool schemas
-PARAMETER num_ctx 8192
+PARAMETER num_ctx 32768
 PARAMETER temperature 0.3
 
 SYSTEM """

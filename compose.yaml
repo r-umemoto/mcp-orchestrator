@@ -53,6 +53,9 @@ services:
       # Automatically release VRAM after 5 minutes of inactivity
       OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE:-5m}"
       OLLAMA_NUM_PARALLEL: "${OLLAMA_NUM_PARALLEL:-2}"
+      # Enable Flash Attention + quantized KV cache for large context (32K+) within 16GB VRAM
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: "q8_0"
     ports:
       - "${OLLAMA_BIND_ADDR:-127.0.0.1}:11434:11434"
     volumes:
