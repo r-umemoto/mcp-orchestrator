@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import AsyncExitStack, asynccontextmanager
 import logging
 from typing import Any
 
@@ -33,9 +34,15 @@ def build_backend(backend_name: str) -> AgentBackend:
     raise ValueError(f"Unsupported backend: {backend_name!r}. Use 'agy', 'agy_cli', or 'mock'.")
 
 
-def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer:
+def create_mcp_server(
+    config: AppConfig,
+    task_manager: TaskManager,
+    *,
+    fixed_profile: str | None = None,
+) -> MCPServer:
+    suffix = f"-{fixed_profile}" if fixed_profile else ""
     mcp = MCPServer(
-        name="mcp-orchestrator",
+        name=f"mcp-orchestrator{suffix}",
         instructions=(
             "You are a local orchestrator delegating heavy coding, PR review, and "
             "investigation tasks to clean, isolated cloud AI sessions (Agy). "
@@ -72,6 +79,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
             timeout_seconds: Optional per-task timeout in seconds (0 uses server default, max 7200).
             profile: Auth profile: 'personal' (Google Account / Gemini Pro) or 'gcp' (Google Cloud Project). Empty uses server default.
         """
+        effective_profile = fixed_profile or profile or None
         try:
             record = await task_manager.start_task(
                 title=title,
@@ -79,7 +87,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
                 workspace=workspace or None,
                 mode=mode or None,
                 timeout_seconds=timeout_seconds if timeout_seconds > 0 else None,
-                profile=profile or None,
+                profile=effective_profile,
             )
         except ValueError as exc:
             return {"error": str(exc)}
@@ -88,7 +96,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
             "title": record.title,
             "workspace": record.workspace,
             "mode": record.mode,
-            "profile": profile or config.tasks.default_profile,
+            "profile": effective_profile or config.tasks.default_profile,
             "backend": record.backend,
             "status": record.status,
             "message": (
@@ -183,14 +191,31 @@ def create_app(
     token = auth_token if auth_token is not None else load_auth_token()
     exec_backend = backend or build_backend(cfg.tasks.backend)
     task_manager = TaskManager(cfg, exec_backend)
-    mcp = create_mcp_server(cfg, task_manager)
+    mcp_default = create_mcp_server(cfg, task_manager)
+    mcp_personal = create_mcp_server(cfg, task_manager, fixed_profile="personal")
+    mcp_gcp = create_mcp_server(cfg, task_manager, fixed_profile="gcp")
 
-    mcp_asgi = mcp.streamable_http_app(stateless_http=True, host=cfg.server.host)
+    app_default = mcp_default.streamable_http_app(
+        streamable_http_path="/mcp", stateless_http=True, host=cfg.server.host
+    )
+    app_personal = mcp_personal.streamable_http_app(
+        streamable_http_path="/mcp/personal", stateless_http=True, host=cfg.server.host
+    )
+    app_gcp = mcp_gcp.streamable_http_app(
+        streamable_http_path="/mcp/gcp", stateless_http=True, host=cfg.server.host
+    )
 
-    # Mount the FastMCP Streamable HTTP app and wrap with SecurityMiddleware.
+    @asynccontextmanager
+    async def combined_lifespan(parent_app: Starlette):
+        async with AsyncExitStack() as stack:
+            await stack.enter_async_context(app_default.router.lifespan_context(app_default))
+            await stack.enter_async_context(app_personal.router.lifespan_context(app_personal))
+            await stack.enter_async_context(app_gcp.router.lifespan_context(app_gcp))
+            yield
+
     app = Starlette(
-        routes=mcp_asgi.routes,
-        lifespan=mcp_asgi.router.lifespan_context,
+        routes=[*app_default.routes, *app_personal.routes, *app_gcp.routes],
+        lifespan=combined_lifespan,
         middleware=[
             Middleware(
                 SecurityMiddleware,

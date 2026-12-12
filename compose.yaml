@@ -163,8 +163,8 @@ services:
       ENABLE_OLLAMA_API: "false"
       OPENAI_API_BASE_URL: "${LLM_API_BASE_URL:-http://ollama:11434/v1}"
       OPENAI_API_KEY: "${LLM_API_KEY:-not-needed}"
-      # Auto-register local MCP Orchestrator server (no manual token copy-paste needed)
-      TOOL_SERVER_CONNECTIONS: '[{"url":"http://mcp-orchestrator:8000/mcp","path":"","type":"mcp","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","config":{"enable":true},"info":{"id":"mcp-orchestrator","name":"MCP Orchestrator","description":"Dispatch isolated Antigravity (Agy) sessions"}}]'
+      # Auto-register profile-pinned MCP Orchestrator endpoints (no manual token copy-paste needed)
+      TOOL_SERVER_CONNECTIONS: '[{"url":"http://mcp-orchestrator:8000/mcp/personal","path":"","type":"mcp","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","config":{"enable":true},"info":{"id":"mcp-orchestrator-personal","name":"MCP Orchestrator (Personal)","description":"Dispatch isolated Agy sessions using Google Account / Gemini Pro"}},{"url":"http://mcp-orchestrator:8000/mcp/gcp","path":"","type":"mcp","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","config":{"enable":true},"info":{"id":"mcp-orchestrator-gcp","name":"MCP Orchestrator (GCP)","description":"Dispatch isolated Agy sessions using Google Cloud Project / Agent Platform"}}]'
       # Privacy hardening: disable external telemetry
       SCARF_NO_ANALYTICS: "true"
       DO_NOT_TRACK: "true"
