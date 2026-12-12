@@ -17,7 +17,8 @@ tasks:
   # Set to true only when you explicitly want isolated sessions to edit files / run commands
   allow_write_mode: false
   max_concurrent_tasks: 4
-  task_timeout_seconds: 600
+  task_timeout_seconds: 1800
+  max_task_timeout_seconds: 7200
   max_prompt_length: 16000
   max_result_preview_chars: 4000
   system_instructions_read_only: >

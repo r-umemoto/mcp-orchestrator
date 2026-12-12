@@ -24,7 +24,8 @@ class TaskConfig:
     default_mode: str = "read_only"
     allow_write_mode: bool = False
     max_concurrent_tasks: int = 4
-    task_timeout_seconds: int = 600
+    task_timeout_seconds: int = 1800
+    max_task_timeout_seconds: int = 7200
     max_prompt_length: int = 16000
     max_result_preview_chars: int = 4000
     system_instructions_read_only: str = (
@@ -124,7 +125,10 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
         default_mode=str(raw_tasks.get("default_mode", "read_only")),
         allow_write_mode=allow_write,
         max_concurrent_tasks=int(raw_tasks.get("max_concurrent_tasks", 4)),
-        task_timeout_seconds=int(raw_tasks.get("task_timeout_seconds", 600)),
+        task_timeout_seconds=int(
+            os.getenv("MCP_TASK_TIMEOUT_SECONDS", str(raw_tasks.get("task_timeout_seconds", 1800)))
+        ),
+        max_task_timeout_seconds=int(raw_tasks.get("max_task_timeout_seconds", 7200)),
         max_prompt_length=int(raw_tasks.get("max_prompt_length", 16000)),
         max_result_preview_chars=int(raw_tasks.get("max_result_preview_chars", 4000)),
         system_instructions_read_only=str(

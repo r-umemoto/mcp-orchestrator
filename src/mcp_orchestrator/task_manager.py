@@ -121,6 +121,7 @@ class TaskManager:
         prompt: str,
         workspace: str | None = None,
         mode: str | None = None,
+        timeout_seconds: int | None = None,
     ) -> TaskRecord:
         clean_title = title.strip()
         clean_prompt = prompt.strip()
@@ -139,6 +140,13 @@ class TaskManager:
                 "write mode is disabled by server policy. "
                 "Enable tasks.allow_write_mode in config.yaml to permit write sessions."
             )
+
+        resolved_timeout = self._config.tasks.task_timeout_seconds
+        if timeout_seconds is not None and timeout_seconds > 0:
+            max_t = self._config.tasks.max_task_timeout_seconds
+            if timeout_seconds < 30 or timeout_seconds > max_t:
+                raise ValueError(f"timeout_seconds must be between 30 and {max_t}.")
+            resolved_timeout = timeout_seconds
 
         resolved_workspace: Path = self._config.resolve_workspace(workspace)
         task_id = f"task_{secrets.token_hex(6)}"
@@ -189,12 +197,15 @@ class TaskManager:
             system_instructions=system_instructions,
         )
 
-        handle = asyncio.create_task(self._execute_task(backend_req), name=task_id)
+        handle = asyncio.create_task(
+            self._execute_task(backend_req, timeout_seconds=resolved_timeout),
+            name=task_id,
+        )
         self._running_handles[task_id] = handle
         handle.add_done_callback(lambda _: self._running_handles.pop(task_id, None))
         return record
 
-    async def _execute_task(self, request: BackendRequest) -> None:
+    async def _execute_task(self, request: BackendRequest, *, timeout_seconds: int) -> None:
         final_status = "failed"
         final_summary = ""
         try:
@@ -202,7 +213,7 @@ class TaskManager:
                 self._update_task(request.task_id, status="running")
                 res = await asyncio.wait_for(
                     self._backend.run(request),
-                    timeout=self._config.tasks.task_timeout_seconds,
+                    timeout=timeout_seconds,
                 )
                 self._update_task(request.task_id, status="completed", result=res.output)
                 final_status = "completed"
@@ -220,9 +231,9 @@ class TaskManager:
             )
             raise
         except TimeoutError:
-            logger.warning("Task %s timed out after %ss", request.task_id, self._config.tasks.task_timeout_seconds)
+            logger.warning("Task %s timed out after %ss", request.task_id, timeout_seconds)
             final_status = "failed"
-            final_summary = "Task exceeded the configured execution timeout."
+            final_summary = f"Task exceeded the execution timeout ({timeout_seconds}s)."
             self._update_task(request.task_id, status=final_status, error=final_summary)
         except Exception:
             logger.exception("Task %s failed during execution", request.task_id)
