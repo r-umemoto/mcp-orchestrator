@@ -136,6 +136,7 @@ services:
       # Unified OpenAI-compatible endpoint:
       #   ollama profile: http://ollama:11434/v1
       #   vllm profile:   http://vllm:8000/v1
+      ENABLE_OLLAMA_API: "false"
       OPENAI_API_BASE_URL: "${LLM_API_BASE_URL:-http://ollama:11434/v1}"
       OPENAI_API_KEY: "${LLM_API_KEY:-not-needed}"
       # Privacy hardening: disable external telemetry
