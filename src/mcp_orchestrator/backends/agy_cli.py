@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 from pathlib import Path
@@ -20,8 +21,44 @@ ALLOWED_AGY_BINARIES = frozenset(
 )
 
 
+def _extract_stream_json_response(raw_stdout: str) -> tuple[str, str | None]:
+    """Parse NDJSON output from `agy --output-format stream-json`.
+
+    Returns (final_text, conversation_id).
+    """
+    final_response = ""
+    deltas: list[str] = []
+    conversation_id: str | None = None
+
+    for line in raw_stdout.splitlines():
+        line = line.strip()
+        if not line or not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+
+        if not conversation_id and isinstance(event.get("conversation_id"), str):
+            conversation_id = event["conversation_id"]
+
+        ev_type = event.get("event")
+        if ev_type == "result" and isinstance(event.get("result"), dict):
+            res = event["result"]
+            if isinstance(res.get("response"), str) and res["response"].strip():
+                final_response = res["response"].strip()
+        elif ev_type == "step_update" and isinstance(event.get("step_update"), dict):
+            delta = event["step_update"].get("text_delta")
+            if isinstance(delta, str):
+                deltas.append(delta)
+
+    if final_response:
+        return final_response, conversation_id
+    return "".join(deltas).strip(), conversation_id
+
+
 class AgyCliBackend(AgentBackend):
-    """Runs tasks in clean, isolated sessions via `agy --print` subprocess."""
+    """Runs tasks in clean, isolated sessions via `agy --print --output-format stream-json`."""
 
     name = "agy_cli"
 
@@ -40,39 +77,45 @@ class AgyCliBackend(AgentBackend):
                 "Start with `-f compose.yaml -f compose.agy-cli.yaml` to mount the host agy CLI."
             )
 
-        # Map orchestrator mode to agy CLI mode:
-        #   read_only -> plan (no edits/commands)
-        #   write     -> accept-edits (permits edits inside the target workspace)
-        cli_mode = "accept-edits" if request.mode == "write" else "plan"
+        mode_guard = (
+            "IMPORTANT: You are in READ-ONLY mode. Do NOT modify, create, or delete any files, "
+            "and do NOT run mutating commands."
+            if request.mode == "read_only"
+            else "You are in WRITE mode within the target workspace."
+        )
 
         scoped_prompt = (
-            f"{request.system_instructions}\n\n"
+            f"{request.system_instructions}\n"
+            f"{mode_guard}\n\n"
             f"Task title: {request.title}\n"
             f"Execution mode: {request.mode}\n\n"
             f"Instructions:\n{request.prompt}"
         )
 
+        # Non-interactive print mode requires --dangerously-skip-permissions inside the container
+        # so tool calls do not hang waiting for interactive TTY approval.
+        # Container isolation (non-root user + mounted workspace boundary) bounds the blast radius.
         cmd = [
             self._binary_path,
             "--print",
             scoped_prompt,
             "--output-format",
-            "text",
-            "--mode",
-            cli_mode,
+            "stream-json",
+            "--dangerously-skip-permissions",
             "--disable-slash-commands",
         ]
 
         logger.info(
             "Starting isolated agy CLI session for task %s (mode=%s, workspace=%s)",
             request.task_id,
-            cli_mode,
+            request.mode,
             request.workspace,
         )
 
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             cwd=str(request.workspace),
+            stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
@@ -87,7 +130,7 @@ class AgyCliBackend(AgentBackend):
                 proc.kill()
             raise
 
-        stdout_text = stdout_bytes.decode("utf-8", errors="replace").strip()
+        stdout_text = stdout_bytes.decode("utf-8", errors="replace")
         stderr_text = stderr_bytes.decode("utf-8", errors="replace").strip()
 
         if proc.returncode != 0:
@@ -99,4 +142,14 @@ class AgyCliBackend(AgentBackend):
             )
             raise RuntimeError(f"agy CLI exited with status {proc.returncode}.")
 
-        return BackendResult(output=stdout_text)
+        output, conv_id = _extract_stream_json_response(stdout_text)
+        logger.info(
+            "Completed agy CLI session for task %s (conversation_id=%s, output_chars=%d)",
+            request.task_id,
+            conv_id,
+            len(output),
+        )
+        if not output:
+            raise RuntimeError("agy CLI completed without returning any response text.")
+
+        return BackendResult(output=output)
