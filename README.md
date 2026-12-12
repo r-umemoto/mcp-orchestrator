@@ -42,8 +42,8 @@
    docker compose -f compose.yaml -f compose.gpu.yaml --profile ollama up -d --build
    ```
 
-3. モデルの自動取得:
-   `.env` の `OLLAMA_AUTO_PULL_MODELS`（デフォルト: `mistral-nemo:latest`、ツール呼び出し対応モデルをカンマ区切りで複数指定可）が `ollama-init` コンテナによって自動ダウンロードされます。進捗は以下のコマンドで確認できます:
+3. モデルの自動取得＆オーケストレータ専用モデルの自動生成:
+   `.env` の `OLLAMA_AUTO_PULL_MODELS`（デフォルト: `mistral-nemo:latest`）を取得したあと、`prompts/Modelfile`（日本語オーケストレータ用システムプロンプト込み）から **`orchestrator:latest`** が自動生成されます。Open WebUI のモデル選択で `orchestrator:latest` を選ぶだけで使えます。進捗確認:
    ```bash
    docker compose logs -f ollama-init
    ```

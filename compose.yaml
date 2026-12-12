@@ -73,6 +73,8 @@ services:
     environment:
       OLLAMA_HOST: "http://ollama:11434"
       OLLAMA_AUTO_PULL_MODELS: "${OLLAMA_AUTO_PULL_MODELS:-mistral-nemo:latest}"
+    volumes:
+      - ./prompts:/prompts:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -89,6 +91,10 @@ services:
             ollama pull "$$model"
           fi
         done
+        if [ -f /prompts/Modelfile ]; then
+          echo "Building custom orchestrator model from /prompts/Modelfile..."
+          ollama create orchestrator -f /prompts/Modelfile
+        fi
         echo "Model initialization complete."
     networks:
       - ai_net
