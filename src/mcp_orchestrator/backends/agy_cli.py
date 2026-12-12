@@ -42,8 +42,8 @@ class AgyCliBackend(AgentBackend):
 
         # Map orchestrator mode to agy CLI mode:
         #   read_only -> plan (no edits/commands)
-        #   write     -> auto (permits edits/commands inside the target workspace)
-        cli_mode = "auto" if request.mode == "write" else "plan"
+        #   write     -> accept-edits (permits edits inside the target workspace)
+        cli_mode = "accept-edits" if request.mode == "write" else "plan"
 
         scoped_prompt = (
             f"{request.system_instructions}\n\n"
