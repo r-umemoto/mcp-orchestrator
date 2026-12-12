@@ -40,6 +40,9 @@
 
    # NVIDIA GPU を有効化する場合（NVIDIA Container Toolkit 導入済み環境）:
    docker compose -f compose.yaml -f compose.gpu.yaml --profile ollama up -d --build
+
+   # 追加でログイン済みの Antigravity CLI (`agy`) のアカウント枠を使う場合（GEMINI_API_KEY 不要）:
+   docker compose -f compose.yaml -f compose.gpu.yaml -f compose.agy-cli.yaml --profile ollama up -d --build
    ```
 
 3. モデルの自動取得＆オーケストレータ専用モデルの自動生成:

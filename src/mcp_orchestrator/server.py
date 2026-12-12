@@ -10,7 +10,7 @@ from mcp.server.mcpserver import MCPServer
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 
-from mcp_orchestrator.backends import AgyBackend, AgentBackend, MockBackend
+from mcp_orchestrator.backends import AgyBackend, AgyCliBackend, AgentBackend, MockBackend
 from mcp_orchestrator.config import AppConfig, load_config
 from mcp_orchestrator.security import SecurityMiddleware, load_auth_token
 from mcp_orchestrator.task_manager import TaskManager
@@ -26,9 +26,11 @@ def build_backend(backend_name: str) -> AgentBackend:
     normalized = backend_name.strip().lower()
     if normalized == "agy":
         return AgyBackend()
+    if normalized == "agy_cli":
+        return AgyCliBackend()
     if normalized == "mock":
         return MockBackend()
-    raise ValueError(f"Unsupported backend: {backend_name!r}. Use 'agy' or 'mock'.")
+    raise ValueError(f"Unsupported backend: {backend_name!r}. Use 'agy', 'agy_cli', or 'mock'.")
 
 
 def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer:
