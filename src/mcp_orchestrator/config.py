@@ -22,6 +22,7 @@ class ServerConfig:
 class TaskConfig:
     backend: str = "agy"
     default_mode: str = "read_only"
+    default_profile: str = "personal"
     allow_write_mode: bool = False
     max_concurrent_tasks: int = 4
     task_timeout_seconds: int = 1800
@@ -123,6 +124,7 @@ def load_config(config_path: str | Path | None = None) -> AppConfig:
     tasks_cfg = TaskConfig(
         backend=os.getenv("MCP_BACKEND", str(raw_tasks.get("backend", "agy"))),
         default_mode=os.getenv("MCP_DEFAULT_MODE", str(raw_tasks.get("default_mode", "read_only"))),
+        default_profile=os.getenv("MCP_DEFAULT_PROFILE", str(raw_tasks.get("default_profile", "personal"))),
         allow_write_mode=allow_write,
         max_concurrent_tasks=int(raw_tasks.get("max_concurrent_tasks", 4)),
         task_timeout_seconds=int(

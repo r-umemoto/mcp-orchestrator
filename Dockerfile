@@ -27,8 +27,11 @@ RUN pip install --upgrade pip \
 
 COPY config.yaml ./config.yaml
 
-RUN mkdir -p /data /workspaces /home/appuser/.gemini/config \
-    && chown -R appuser:appuser /app /data /home/appuser/.gemini
+RUN mkdir -p /data /workspaces \
+      /home/appuser/.gemini/config \
+      /home/appuser-personal/.gemini/config \
+      /home/appuser-gcp/.gemini/config \
+    && chown -R appuser:appuser /app /data /home/appuser/.gemini /home/appuser-personal /home/appuser-gcp
 
 USER appuser
 

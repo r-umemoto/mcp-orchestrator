@@ -100,8 +100,16 @@ services:
           fi
         done
         if [ -f /prompts/Modelfile ]; then
-          echo "Building custom orchestrator model from /prompts/Modelfile..."
+          echo "Building orchestrator:latest from /prompts/Modelfile..."
           ollama create orchestrator -f /prompts/Modelfile
+        fi
+        if [ -f /prompts/Modelfile.personal ]; then
+          echo "Building orchestrator-personal:latest from /prompts/Modelfile.personal..."
+          ollama create orchestrator-personal -f /prompts/Modelfile.personal
+        fi
+        if [ -f /prompts/Modelfile.gcp ]; then
+          echo "Building orchestrator-gcp:latest from /prompts/Modelfile.gcp..."
+          ollama create orchestrator-gcp -f /prompts/Modelfile.gcp
         fi
         echo "Model initialization complete."
     networks:

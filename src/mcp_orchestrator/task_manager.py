@@ -17,6 +17,7 @@ from mcp_orchestrator.notifier import TaskNotifier
 logger = logging.getLogger(__name__)
 
 VALID_STATUSES = frozenset({"queued", "running", "completed", "failed", "cancelled"})
+VALID_PROFILES = frozenset({"personal", "gcp", "default"})
 
 
 def _utc_now() -> str:
@@ -122,6 +123,7 @@ class TaskManager:
         workspace: str | None = None,
         mode: str | None = None,
         timeout_seconds: int | None = None,
+        profile: str | None = None,
     ) -> TaskRecord:
         clean_title = title.strip()
         clean_prompt = prompt.strip()
@@ -140,6 +142,10 @@ class TaskManager:
                 "write mode is disabled by server policy. "
                 "Enable tasks.allow_write_mode in config.yaml to permit write sessions."
             )
+
+        selected_profile = (profile or self._config.tasks.default_profile).strip().lower()
+        if selected_profile not in VALID_PROFILES:
+            raise ValueError(f"profile must be one of {sorted(VALID_PROFILES)}.")
 
         resolved_timeout = self._config.tasks.task_timeout_seconds
         if timeout_seconds is not None and timeout_seconds > 0:
@@ -195,6 +201,7 @@ class TaskManager:
             workspace=resolved_workspace,
             mode=selected_mode,
             system_instructions=system_instructions,
+            profile=selected_profile,
         )
 
         handle = asyncio.create_task(

@@ -60,6 +60,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
         workspace: str = "",
         mode: str = "",
         timeout_seconds: int = 0,
+        profile: str = "",
     ) -> dict[str, Any]:
         """Start an isolated cloud AI (Agy) session asynchronously in the background.
 
@@ -69,6 +70,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
             workspace: Relative directory name under workspaces_root (empty for root).
             mode: 'read_only' or 'write' (empty uses server default).
             timeout_seconds: Optional per-task timeout in seconds (0 uses server default, max 7200).
+            profile: Auth profile: 'personal' (Google Account / Gemini Pro) or 'gcp' (Google Cloud Project). Empty uses server default.
         """
         try:
             record = await task_manager.start_task(
@@ -77,6 +79,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
                 workspace=workspace or None,
                 mode=mode or None,
                 timeout_seconds=timeout_seconds if timeout_seconds > 0 else None,
+                profile=profile or None,
             )
         except ValueError as exc:
             return {"error": str(exc)}
@@ -85,6 +88,7 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
             "title": record.title,
             "workspace": record.workspace,
             "mode": record.mode,
+            "profile": profile or config.tasks.default_profile,
             "backend": record.backend,
             "status": record.status,
             "message": (

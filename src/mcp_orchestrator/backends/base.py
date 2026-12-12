@@ -15,6 +15,7 @@ class BackendRequest:
     workspace: Path
     mode: str  # "read_only" or "write"
     system_instructions: str
+    profile: str = "personal"  # "personal" (Google Account) or "gcp" (Google Cloud Project)
 
 
 @dataclass(frozen=True)

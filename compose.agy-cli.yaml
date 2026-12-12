@@ -1,8 +1,9 @@
 # Optional overlay to run the host's logged-in Antigravity CLI (`agy`) inside the container.
-# Uses your existing Antigravity OAuth account quota instead of a separate GEMINI_API_KEY.
+# Supports switching between two auth profiles from Open WebUI's model selector:
+#   - orchestrator-personal:latest -> profile="personal" (Google Account / Gemini Pro)
+#   - orchestrator-gcp:latest      -> profile="gcp"      (Google Cloud Project / Agent Platform)
 #
 # Usage:
-#   Set MCP_BACKEND=agy_cli in .env, then run:
 #   docker compose -f compose.yaml -f compose.gpu.yaml -f compose.agy-cli.yaml --profile ollama up -d
 
 services:
@@ -10,6 +11,8 @@ services:
     environment:
       MCP_BACKEND: "agy_cli"
       MCP_AGY_CLI_PATH: "/usr/local/bin/agy"
+      MCP_DEFAULT_PROFILE: "${MCP_DEFAULT_PROFILE:-personal}"
     volumes:
       - "${AGY_CLI_BIN:-~/.local/bin/agy}:/usr/local/bin/agy:ro"
-      - "${AGY_CLI_CONFIG_DIR:-~/.gemini/antigravity-cli}:/home/appuser/.gemini/antigravity-cli:rw"
+      - "${AGY_CLI_GCP_CONFIG_DIR:-~/.gemini/antigravity-cli}:/home/appuser-gcp/.gemini/antigravity-cli:rw"
+      - "${AGY_CLI_PERSONAL_CONFIG_DIR:-~/.agy-profiles/personal/.gemini/antigravity-cli}:/home/appuser-personal/.gemini/antigravity-cli:rw"

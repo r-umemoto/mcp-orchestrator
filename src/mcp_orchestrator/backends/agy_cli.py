@@ -20,6 +20,13 @@ ALLOWED_AGY_BINARIES = frozenset(
     }
 )
 
+# Strict allow-list of auth profile HOME directories inside the container
+PROFILE_HOME_DIRS: dict[str, str] = {
+    "personal": "/home/appuser-personal",
+    "gcp": "/home/appuser-gcp",
+    "default": "/home/appuser",
+}
+
 
 def _extract_stream_json_response(raw_stdout: str) -> tuple[str, str | None]:
     """Parse NDJSON output from `agy --output-format stream-json`.
@@ -105,16 +112,27 @@ class AgyCliBackend(AgentBackend):
             "--disable-slash-commands",
         ]
 
+        profile_key = request.profile if request.profile in PROFILE_HOME_DIRS else "personal"
+        profile_home = PROFILE_HOME_DIRS[profile_key]
+        if not Path(profile_home, ".gemini", "antigravity-cli").exists():
+            # Fallback to default home if profile-specific mount is not configured
+            profile_home = PROFILE_HOME_DIRS["default"]
+
         logger.info(
-            "Starting isolated agy CLI session for task %s (mode=%s, workspace=%s)",
+            "Starting isolated agy CLI session for task %s (mode=%s, profile=%s, workspace=%s)",
             request.task_id,
             request.mode,
+            profile_key,
             request.workspace,
         )
+
+        env = os.environ.copy()
+        env["HOME"] = profile_home
 
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             cwd=str(request.workspace),
+            env=env,
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
