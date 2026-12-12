@@ -22,6 +22,9 @@ services:
       MCP_BACKEND: "${MCP_BACKEND:-agy}"
       MCP_ALLOW_WRITE_MODE: "${MCP_ALLOW_WRITE_MODE:-false}"
       MCP_ALLOWED_ORIGINS: "${MCP_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}"
+      # Push notification on task completion (default: self-hosted ntfy; set Slack/Discord webhook for json)
+      MCP_NOTIFY_URL: "${MCP_NOTIFY_URL:-http://ntfy:80/mcp-tasks}"
+      MCP_NOTIFY_FORMAT: "${MCP_NOTIFY_FORMAT:-ntfy}"
       # Pass cloud AI credentials via .env (never commit secrets)
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
       GOOGLE_API_KEY: "${GOOGLE_API_KEY:-}"
@@ -161,6 +164,20 @@ services:
       - "${WEBUI_BIND_ADDR:-127.0.0.1}:${WEBUI_PORT:-3000}:8080"
     volumes:
       - open_webui_data:/app/backend/data
+    networks:
+      - ai_net
+
+  # ==========================================================================
+  # 4. Self-Hosted Push Notifications: ntfy (zero external dependencies)
+  #    Open http://localhost:8090/mcp-tasks in your browser to receive live
+  #    desktop notifications whenever any parallel background task finishes.
+  # ==========================================================================
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    command: ["serve"]
+    restart: unless-stopped
+    ports:
+      - "${NTFY_BIND_ADDR:-127.0.0.1}:${NTFY_PORT:-8090}:80"
     networks:
       - ai_net
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from mcp_orchestrator.backends.base import AgentBackend, BackendRequest
 from mcp_orchestrator.config import AppConfig
+from mcp_orchestrator.notifier import TaskNotifier
 
 logger = logging.getLogger(__name__)
 
@@ -39,9 +40,15 @@ class TaskRecord:
 class TaskManager:
     """Dispatches and tracks isolated async agent tasks with SQLite persistence."""
 
-    def __init__(self, config: AppConfig, backend: AgentBackend) -> None:
+    def __init__(
+        self,
+        config: AppConfig,
+        backend: AgentBackend,
+        notifier: TaskNotifier | None = None,
+    ) -> None:
         self._config = config
         self._backend = backend
+        self._notifier = notifier if notifier is not None else TaskNotifier()
         self._semaphore = asyncio.Semaphore(max(1, config.tasks.max_concurrent_tasks))
         self._running_handles: dict[str, asyncio.Task] = {}
 
@@ -188,6 +195,8 @@ class TaskManager:
         return record
 
     async def _execute_task(self, request: BackendRequest) -> None:
+        final_status = "failed"
+        final_summary = ""
         try:
             async with self._semaphore:
                 self._update_task(request.task_id, status="running")
@@ -196,23 +205,38 @@ class TaskManager:
                     timeout=self._config.tasks.task_timeout_seconds,
                 )
                 self._update_task(request.task_id, status="completed", result=res.output)
+                final_status = "completed"
+                final_summary = res.output
         except asyncio.CancelledError:
-            self._update_task(request.task_id, status="cancelled", error="Task was cancelled.")
+            final_status = "cancelled"
+            final_summary = "Task was cancelled."
+            self._update_task(request.task_id, status=final_status, error=final_summary)
+            await self._notifier.notify(
+                task_id=request.task_id,
+                title=request.title,
+                workspace=str(request.workspace),
+                status=final_status,
+                summary=final_summary,
+            )
             raise
         except TimeoutError:
             logger.warning("Task %s timed out after %ss", request.task_id, self._config.tasks.task_timeout_seconds)
-            self._update_task(
-                request.task_id,
-                status="failed",
-                error="Task exceeded the configured execution timeout.",
-            )
+            final_status = "failed"
+            final_summary = "Task exceeded the configured execution timeout."
+            self._update_task(request.task_id, status=final_status, error=final_summary)
         except Exception:
             logger.exception("Task %s failed during execution", request.task_id)
-            self._update_task(
-                request.task_id,
-                status="failed",
-                error="Task execution failed. Check server logs for details.",
-            )
+            final_status = "failed"
+            final_summary = "Task execution failed. Check server logs for details."
+            self._update_task(request.task_id, status=final_status, error=final_summary)
+
+        await self._notifier.notify(
+            task_id=request.task_id,
+            title=request.title,
+            workspace=str(request.workspace),
+            status=final_status,
+            summary=final_summary,
+        )
 
     def list_tasks(self, *, status: str | None = None, limit: int = 20) -> list[TaskRecord]:
         bounded_limit = max(1, min(limit, 100))

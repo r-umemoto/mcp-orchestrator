@@ -54,6 +54,9 @@
 4. ブラウザで `http://localhost:3000`（Open WebUI）を開きます:
    - `MCP Orchestrator` は `compose.yaml` の `TOOL_SERVER_CONNECTIONS` により自動登録済みです（管理画面の **コネクタ / 統合** から確認できます）。
    - チャット画面でモデルに **`orchestrator:latest`** を選び、入力欄の「＋」/ ツールメニューから **MCP Orchestrator** を ON にして使い始めてください。
+5. （任意）並列タスク完了のリアルタイム通知を受け取る:
+   - ブラウザで `http://localhost:8090/mcp-tasks`（セルフホスト `ntfy`）を開き、通知を許可しておくと、裏で走る全並列タスクのいずれかが完了／失敗した瞬間にデスクトップ通知が届きます。
+   - 企業導入時など Slack / Discord に飛ばしたい場合は、`.env` の `MCP_NOTIFY_URL` と `MCP_NOTIFY_FORMAT=json` を設定するだけで切り替えられます。
 
 ## 仕事・LAN専用サーバーへの展開（vLLM プロファイル）
 
