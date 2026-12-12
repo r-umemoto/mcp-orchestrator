@@ -35,7 +35,11 @@
 
 2. Ollama + Open WebUI + MCPサーバーをまとめて起動します:
    ```bash
+   # CPU / 汎用環境:
    docker compose --profile ollama up -d --build
+
+   # NVIDIA GPU を有効化する場合（NVIDIA Container Toolkit 導入済み環境）:
+   docker compose -f compose.yaml -f compose.gpu.yaml --profile ollama up -d --build
    ```
 
 3. 推奨モデルを Ollama に取得します（RTX 4070 Ti SUPER 16GB VRAM 向けの例）:

@@ -1,0 +1,24 @@
+# Optional NVIDIA GPU passthrough overlay.
+# Requires NVIDIA Container Toolkit on the Docker host.
+# Usage:
+#   docker compose -f compose.yaml -f compose.gpu.yaml --profile ollama up -d
+#   docker compose -f compose.yaml -f compose.gpu.yaml --profile vllm up -d
+
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  vllm:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

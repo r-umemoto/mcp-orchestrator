@@ -57,13 +57,6 @@ services:
       - "${OLLAMA_BIND_ADDR:-127.0.0.1}:11434:11434"
     volumes:
       - ollama_models:/root/.ollama
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
     networks:
       - ai_net
 
@@ -94,13 +87,6 @@ services:
       - "${VLLM_BIND_ADDR:-127.0.0.1}:8001:8000"
     volumes:
       - hf_cache:/root/.cache/huggingface
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
     networks:
       - ai_net
 
