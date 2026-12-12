@@ -43,7 +43,7 @@
    ```
 
 3. モデルの自動取得:
-   `.env` の `OLLAMA_AUTO_PULL_MODELS`（デフォルト: `gemma3:12b`、カンマ区切りで複数指定可）が `ollama-init` コンテナによって自動ダウンロードされます。進捗は以下のコマンドで確認できます:
+   `.env` の `OLLAMA_AUTO_PULL_MODELS`（デフォルト: `mistral-nemo:latest`、ツール呼び出し対応モデルをカンマ区切りで複数指定可）が `ollama-init` コンテナによって自動ダウンロードされます。進捗は以下のコマンドで確認できます:
    ```bash
    docker compose logs -f ollama-init
    ```
