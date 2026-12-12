@@ -65,9 +65,36 @@
    - 初回ユーザー作成後、`WEBUI_ENABLE_SIGNUP=false` に戻す
 2. vLLM プロファイルで起動:
    ```bash
-   docker compose --profile vllm up -d --build
+   docker compose -f compose.yaml -f compose.gpu.yaml --profile vllm up -d --build
    ```
 3. **TLS について**: 複数人が利用する社内LANで公開する場合は、Open WebUI / MCPサーバーの前段に Caddy・Nginx・Tailscale 等を置いて TLS 1.2+ で終端してください。
+
+## NVIDIA GPU セットアップ（Linux / WSL2）
+
+`compose.gpu.yaml` を使ってコンテナから NVIDIA GPU を利用するには、ホスト側に **NVIDIA Container Toolkit** が必要です（Ubuntu / Debian 系）。
+
+```bash
+# 1. NVIDIA 公式リポジトリと GPG キーを追加
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+  sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+  sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+
+# 2. インストール
+sudo apt-get update
+sudo apt-get install -y nvidia-container-toolkit
+
+# 3. Docker に GPU ランタイムを登録して再起動
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker || sudo service docker restart
+```
+
+起動後、コンテナ内から GPU が見えているか確認できます:
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml --profile ollama up -d
+docker compose exec ollama nvidia-smi
+```
 
 ## ローカルテスト（Docker不要・オフライン）
 
