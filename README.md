@@ -48,11 +48,9 @@
    docker compose logs -f ollama-init
    ```
 
-4. ブラウザで `http://localhost:3000`（Open WebUI）を開き、管理画面から MCP サーバーを登録します:
-   - **Admin Panel > Settings > External Tools > `+`**
-   - **Type**: `MCP (Streamable HTTP)`
-   - **URL**: `http://mcp-orchestrator:8000/mcp`
-   - **Auth**: `Bearer` → `.env` の `MCP_AUTH_TOKEN` を入力
+4. ブラウザで `http://localhost:3000`（Open WebUI）を開きます:
+   - `MCP Orchestrator` は `compose.yaml` の `TOOL_SERVER_CONNECTIONS` により自動登録済みです（管理画面の **コネクタ / 統合** から確認できます）。
+   - チャット画面でモデルに **`orchestrator:latest`** を選び、入力欄の「＋」/ ツールメニューから **MCP Orchestrator** を ON にして使い始めてください。
 
 ## 仕事・LAN専用サーバーへの展開（vLLM プロファイル）
 
