@@ -29,8 +29,8 @@ services:
       # Safe localhost bind by default; set MCP_BIND_ADDR=0.0.0.0 in .env for LAN deployment
       - "${MCP_BIND_ADDR:-127.0.0.1}:${MCP_PORT:-8000}:8000"
     volumes:
-      # Read-only by default for least privilege; change :ro to :rw only if MCP_ALLOW_WRITE_MODE=true
-      - "${WORKSPACES_DIR:-./workspaces}:/workspaces:ro"
+      # Read-only by default for least privilege; set WORKSPACES_MOUNT_MODE=rw in .env when enabling write mode
+      - "${WORKSPACES_DIR:-./workspaces}:/workspaces:${WORKSPACES_MOUNT_MODE:-ro}"
       - ./config.yaml:/app/config.yaml:ro
       - mcp_data:/data
     healthcheck:

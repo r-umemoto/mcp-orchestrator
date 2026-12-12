@@ -66,12 +66,15 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
             workspace: Relative directory name under workspaces_root (empty for root).
             mode: 'read_only' (default, safe for reviews/analysis) or 'write' (if enabled).
         """
-        record = await task_manager.start_task(
-            title=title,
-            prompt=prompt,
-            workspace=workspace or None,
-            mode=mode,
-        )
+        try:
+            record = await task_manager.start_task(
+                title=title,
+                prompt=prompt,
+                workspace=workspace or None,
+                mode=mode,
+            )
+        except ValueError as exc:
+            return {"error": str(exc)}
         return {
             "task_id": record.task_id,
             "title": record.title,
@@ -93,7 +96,10 @@ def create_mcp_server(config: AppConfig, task_manager: TaskManager) -> MCPServer
             status: Optional filter ('queued', 'running', 'completed', 'failed', 'cancelled').
             limit: Maximum number of tasks to return (1-100).
         """
-        records = task_manager.list_tasks(status=status or None, limit=limit)
+        try:
+            records = task_manager.list_tasks(status=status or None, limit=limit)
+        except ValueError as exc:
+            return {"error": str(exc)}
         return {
             "tasks": [
                 {
