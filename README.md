@@ -42,11 +42,10 @@
    docker compose -f compose.yaml -f compose.gpu.yaml --profile ollama up -d --build
    ```
 
-3. 推奨モデルを Ollama に取得します（RTX 4070 Ti SUPER 16GB VRAM 向けの例）:
+3. モデルの自動取得:
+   `.env` の `OLLAMA_AUTO_PULL_MODELS`（デフォルト: `gemma3:12b`、カンマ区切りで複数指定可）が `ollama-init` コンテナによって自動ダウンロードされます。進捗は以下のコマンドで確認できます:
    ```bash
-   docker compose exec ollama ollama pull mistral-small:latest
-   # 軽量・高速モデルを試す場合:
-   # docker compose exec ollama ollama pull gemma3:12b
+   docker compose logs -f ollama-init
    ```
 
 4. ブラウザで `http://localhost:3000`（Open WebUI）を開き、管理画面から MCP サーバーを登録します:

@@ -61,6 +61,39 @@ services:
       - ai_net
 
   # ==========================================================================
+  # 2a-init. Automatic Model Puller (one-shot init container for Ollama)
+  #          Pulls comma-separated models from OLLAMA_AUTO_PULL_MODELS on startup.
+  # ==========================================================================
+  ollama-init:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    depends_on:
+      - ollama
+    restart: "no"
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+      OLLAMA_AUTO_PULL_MODELS: "${OLLAMA_AUTO_PULL_MODELS:-gemma3:12b}"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        echo "Waiting for Ollama API..."
+        until ollama list >/dev/null 2>&1; do
+          sleep 2
+        done
+        IFS=','
+        for raw_model in $$OLLAMA_AUTO_PULL_MODELS; do
+          model=$$(echo "$$raw_model" | tr -d '[:space:]')
+          if [ -n "$$model" ]; then
+            echo "Ensuring model is available: $$model"
+            ollama pull "$$model"
+          fi
+        done
+        echo "Model initialization complete."
+    networks:
+      - ai_net
+
+  # ==========================================================================
   # 2b. Enterprise LLM Engine: vLLM (Team / Production LAN Server profile)
   #     Usage: docker compose --profile vllm up -d
   # ==========================================================================
