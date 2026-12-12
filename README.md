@@ -58,6 +58,20 @@
    - ブラウザで `http://localhost:8090/mcp-tasks`（セルフホスト `ntfy`）を開き、通知を許可しておくと、裏で走る全並列タスクのいずれかが完了／失敗した瞬間にデスクトップ通知が届きます。
    - 企業導入時など Slack / Discord に飛ばしたい場合は、`.env` の `MCP_NOTIFY_URL` と `MCP_NOTIFY_FORMAT=json` を設定するだけで切り替えられます。
 
+## クラウド軽量モデル（Gemini Flash 等）をオーケストレータとして併用・切替する
+
+ローカル 12B モデルより高い指示理解力が欲しい場合、Open WebUI のモデル選択に **Google Gemini API（OpenAI互換エンドポイント）** を並べて切り替えられます。
+
+- **Ollama + Gemini 併用**: `.env` にセミコロン区切りで設定して `--profile ollama` で起動:
+  ```env
+  LLM_API_BASE_URLS=http://ollama:11434/v1;https://generativelanguage.googleapis.com/v1beta/openai
+  LLM_API_KEYS=not-needed;<YOUR_GEMINI_API_KEY>
+  ```
+- **クラウドのみ（Ollama なし・GPU 不要）**: `.env` を Gemini のみにして `--profile cloud` で起動:
+  ```bash
+  docker compose --profile cloud up -d
+  ```
+
 ## 仕事・LAN専用サーバーへの展開（vLLM プロファイル）
 
 1. `.env` を編集:

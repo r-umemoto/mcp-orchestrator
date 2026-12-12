@@ -146,23 +146,25 @@ services:
       - ai_net
 
   # ==========================================================================
-  # 3. Chat UI + MCP Client: Open WebUI (shared across ollama & vllm profiles)
+  # 3. Chat UI + MCP Client: Open WebUI (shared across ollama, vllm, and cloud profiles)
   # ==========================================================================
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
-    profiles: ["ollama", "vllm"]
+    profiles: ["ollama", "vllm", "cloud"]
     restart: unless-stopped
     environment:
       # Always treat compose.yaml / .env as the single source of truth (IaC mode; users & chats still persist in DB)
       ENABLE_PERSISTENT_CONFIG: "false"
       # Persistent secret key so sessions & MCP credentials survive container updates
       WEBUI_SECRET_KEY: "${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}"
-      # Unified OpenAI-compatible endpoint:
-      #   ollama profile: http://ollama:11434/v1
-      #   vllm profile:   http://vllm:8000/v1
+      # Unified OpenAI-compatible endpoints (semicolon-separated for multiple providers):
+      #   ollama only:        http://ollama:11434/v1
+      #   ollama + Gemini:    http://ollama:11434/v1;https://generativelanguage.googleapis.com/v1beta/openai
+      #   cloud only:         https://generativelanguage.googleapis.com/v1beta/openai
+      #   vllm profile:       http://vllm:8000/v1
       ENABLE_OLLAMA_API: "false"
-      OPENAI_API_BASE_URL: "${LLM_API_BASE_URL:-http://ollama:11434/v1}"
-      OPENAI_API_KEY: "${LLM_API_KEY:-not-needed}"
+      OPENAI_API_BASE_URLS: "${LLM_API_BASE_URLS:-http://ollama:11434/v1}"
+      OPENAI_API_KEYS: "${LLM_API_KEYS:-not-needed}"
       # Auto-register profile-pinned MCP Orchestrator endpoints (no manual token copy-paste needed)
       TOOL_SERVER_CONNECTIONS: '[{"url":"http://mcp-orchestrator:8000/mcp/personal","path":"","type":"mcp","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","config":{"enable":true},"info":{"id":"mcp-orchestrator-personal","name":"MCP Orchestrator (Personal)","description":"Dispatch isolated Agy sessions using Google Account / Gemini Pro"}},{"url":"http://mcp-orchestrator:8000/mcp/gcp","path":"","type":"mcp","auth_type":"bearer","key":"${MCP_AUTH_TOKEN}","config":{"enable":true},"info":{"id":"mcp-orchestrator-gcp","name":"MCP Orchestrator (GCP)","description":"Dispatch isolated Agy sessions using Google Cloud Project / Agent Platform"}}]'
       # Privacy hardening: disable external telemetry
