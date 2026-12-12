@@ -1,4 +1,4 @@
-FROM mistral-nemo:latest
+FROM gemma4:12b
 
 # Increase context window comfortably for multi-turn orchestration + MCP tool schemas
 PARAMETER num_ctx 8192

@@ -43,7 +43,7 @@
    ```
 
 3. モデルの自動取得＆オーケストレータ専用モデルの自動生成:
-   `.env` の `OLLAMA_AUTO_PULL_MODELS`（デフォルト: `mistral-nemo:latest`）を取得したあと、`prompts/Modelfile`（日本語オーケストレータ用システムプロンプト込み）から **`orchestrator:latest`** が自動生成されます。Open WebUI のモデル選択で `orchestrator:latest` を選ぶだけで使えます。進捗確認:
+   `.env` の `OLLAMA_AUTO_PULL_MODELS`（デフォルト: `gemma4:12b`）を取得したあと、`prompts/Modelfile`（日本語オーケストレータ用システムプロンプト込み）から **`orchestrator:latest`** が自動生成されます。Open WebUI のモデル選択で `orchestrator:latest` を選ぶだけで使えます。進捗確認:
    ```bash
    docker compose logs -f ollama-init
    ```
