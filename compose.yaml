@@ -137,6 +137,8 @@ services:
     profiles: ["ollama", "vllm"]
     restart: unless-stopped
     environment:
+      # Always treat compose.yaml / .env as the single source of truth (IaC mode; users & chats still persist in DB)
+      ENABLE_PERSISTENT_CONFIG: "false"
       # Persistent secret key so sessions & MCP credentials survive container updates
       WEBUI_SECRET_KEY: "${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}"
       # Unified OpenAI-compatible endpoint:
